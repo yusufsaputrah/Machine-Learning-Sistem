@@ -1,38 +1,34 @@
-import requests
-import time
-import random
+import argparse
+from itertools import cycle
+from time import sleep
 
-def simulate_traffic():
-    print("Mengirimkan real HTTP requests ke endpoint Model Serving API...")
-    url = "http://localhost:8000/predict"
-    
-    for i in range(50):
-        print(f"Request ke-{i+1}...")
-        
-        # Data payload nyata dengan 2 fitur (age_scaled, income_scaled)
-        # Sesuai dengan dataset yang dilatih model
-        age_scaled = random.uniform(-2.0, 2.0)
-        income_scaled = random.uniform(-2.0, 2.0)
-        
-        payload = {
-            "features": [age_scaled, income_scaled]
-        }
-        
-        try:
-            start_req = time.time()
-            response = requests.post(url, json=payload, timeout=2)
-            latency = time.time() - start_req
-            
-            if response.status_code == 200:
-                print(f" Sukses! Fitur: [{age_scaled:.2f}, {income_scaled:.2f}] | Prediksi Kelas: {response.json().get('prediction')} | Latency: {latency:.4f}s")
-            else:
-                print(f" Gagal dengan status {response.status_code}: {response.text}")
-                
-        except requests.exceptions.RequestException as e:
-            print(f" Error koneksi: {e}")
-            
-        time.sleep(0.5) # Jeda antar request nyata
-        
+import requests
+
+SAMPLES = [(25.0, 50000.0), (45.0, 120000.0), (28.0, 55000.0), (40.0, 95000.0)]
+
+
+def simulate_traffic(url, count, interval):
+    samples = cycle(SAMPLES)
+    with requests.Session() as client:
+        for index in range(count):
+            age, income = next(samples)
+            response = client.post(url, json={"features": [age, income]}, timeout=10)
+            response.raise_for_status()
+            result = response.json()
+            print(f"{index + 1}/{count}: prediksi={result['prediction']} latency={result['latency']:.4f}s")
+            if index + 1 < count:
+                sleep(interval)
+
+
 if __name__ == "__main__":
-    simulate_traffic()
-    print("Selesai mengirimkan traffic.")
+    parser = argparse.ArgumentParser(description="Kirim sampel data ke endpoint prediksi.")
+    parser.add_argument("--url", default="http://127.0.0.1:8000/predict")
+    parser.add_argument("--count", type=int, default=50)
+    parser.add_argument("--interval", type=float, default=0.5)
+    args = parser.parse_args()
+    if args.count < 1 or args.interval < 0:
+        parser.error("--count harus positif dan --interval harus nonnegatif.")
+    try:
+        simulate_traffic(args.url, args.count, args.interval)
+    except requests.RequestException as error:
+        parser.exit(1, f"Inference gagal: {error}\n")

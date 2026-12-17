@@ -50,3 +50,9 @@ logs/
 #Readme
 *.README.md
 README.md
+
+# Local MLflow tracking and project README
+/.mlflow-local/
+/mlruns/
+/mlartifacts/
+!/README.md

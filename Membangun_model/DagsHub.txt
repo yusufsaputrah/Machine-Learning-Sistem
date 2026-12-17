@@ -1,3 +1,5 @@
-Silakan cantumkan tautan repositori DagsHub Anda di sini (Untuk Kriteria 4 - Advance):
-
+DagsHub untuk tracking eksperimen model (Kriteria 2)
 https://dagshub.com/yusufsaputrah/Machine-Learning-Sistem
+
+MLflow Tracking URI
+https://dagshub.com/yusufsaputrah/Machine-Learning-Sistem.mlflow

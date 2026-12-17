@@ -1,2 +1,5 @@
-Tautan GitHub Repository Eksperimen:
-https://github.com/yusufsaputrah/Machine-Learning-Sistem/tree/main/Eksperimen_SML_Yusuf-Saputrah
+Repositori publik eksperimen dan preprocessing
+https://github.com/yusufsaputrah/Eksperimen_SML
+
+GitHub Actions
+https://github.com/yusufsaputrah/Eksperimen_SML/actions

@@ -1,0 +1,12 @@
+DagsHub MLflow Tracking (Kriteria 2)
+
+Proyek
+https://dagshub.com/yusufsaputrah/Machine-Learning-Sistem
+
+MLflow Tracking URI
+https://dagshub.com/yusufsaputrah/Machine-Learning-Sistem.mlflow
+
+modelling_tuning.py menggunakan MLflow Tracking URI dari environment. MLflow
+mengirim parameter, metrik, model, dan artefak evaluasi ke eksperimen
+Advance_Tuning_RandomForest. Kredensial disediakan melalui MLFLOW_TRACKING_USERNAME
+dan MLFLOW_TRACKING_PASSWORD. Gunakan store lokal untuk bukti baseline.

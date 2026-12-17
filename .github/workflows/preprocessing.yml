@@ -1,0 +1,43 @@
+name: Preprocessing Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Eksperimen_SML_Yusuf-Saputrah/**'
+      - 'Membangun_model/dataset_preprocessing.csv'
+      - 'Workflow-CI/MLProject/dataset_preprocessing/**'
+      - '.github/workflows/preprocessing.yml'
+  pull_request:
+    paths:
+      - 'Eksperimen_SML_Yusuf-Saputrah/**'
+      - 'Membangun_model/dataset_preprocessing.csv'
+      - 'Workflow-CI/MLProject/dataset_preprocessing/**'
+      - '.github/workflows/preprocessing.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preprocess:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pandas==2.2.3
+      - name: Run preprocessing
+        run: python Eksperimen_SML_Yusuf-Saputrah/preprocessing/automate_Yusuf-Saputrah.py --output "$RUNNER_TEMP/dataset_preprocessing.csv"
+      - name: Upload processed dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: dataset-preprocessing
+          path: ${{ runner.temp }}/dataset_preprocessing.csv
+          if-no-files-found: error
+      - name: Check dataset copies
+        run: |
+          cmp "$RUNNER_TEMP/dataset_preprocessing.csv" Eksperimen_SML_Yusuf-Saputrah/preprocessing/dataset_preprocessing/dataset_preprocessing.csv
+          cmp "$RUNNER_TEMP/dataset_preprocessing.csv" Membangun_model/dataset_preprocessing.csv
+          cmp "$RUNNER_TEMP/dataset_preprocessing.csv" Workflow-CI/MLProject/dataset_preprocessing/dataset_preprocessing.csv

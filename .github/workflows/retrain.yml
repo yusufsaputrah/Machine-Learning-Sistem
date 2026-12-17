@@ -1,82 +1,127 @@
-name: Advanced CI Pipeline # trigger
+name: Retrain and package MLflow model
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - 'Workflow-CI/MLProject/**'
+      - 'Eksperimen_SML_Yusuf-Saputrah/dataset_raw/**'
+      - 'Eksperimen_SML_Yusuf-Saputrah/preprocessing/automate_Yusuf-Saputrah.py'
       - '.github/workflows/retrain.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: retrain-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build-and-push:
+  retrain:
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Set up Python 3.12.7
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.7'
-
-      - name: Check Env
+          python-version: '3.12'
+      - name: Configure MLflow tracking
         run: |
-          python --version
-          pip --version
-
+          echo "MLFLOW_TRACKING_URI=file://$RUNNER_TEMP/sml-mlruns" >> "$GITHUB_ENV"
+          echo "MODEL_RUN_ID_FILE=$RUNNER_TEMP/sml-run-id.txt" >> "$GITHUB_ENV"
       - name: Install dependencies
+        run: python -m pip install -r Workflow-CI/MLProject/requirements.txt
+      - name: Refresh training dataset
         run: |
-          pip install mlflow pandas scikit-learn
-
-      - name: Run mlflow project
-        env:
-          # Gunakan path absolut agar artifact_uri selalu resolved dengan benar
-          MLFLOW_TRACKING_URI: "file://${{ github.workspace }}/Workflow-CI/MLProject/mlruns"
-          # Diperlukan di MLflow terbaru agar file store tidak diblokir
-          MLFLOW_ALLOW_FILE_STORE: "true"
+          python Eksperimen_SML_Yusuf-Saputrah/preprocessing/automate_Yusuf-Saputrah.py \
+            --output Workflow-CI/MLProject/dataset_preprocessing/dataset_preprocessing.csv
+      - name: Run MLflow Project
+        working-directory: Workflow-CI/MLProject
+        run: mlflow run . -P n_estimators=100 --env-manager=local
+      - name: Package the model and tracking artifacts
+        shell: bash
         run: |
-          cd Workflow-CI/MLProject
-          # Hapus mlruns lama agar selalu fresh (hindari konflik artifact_location dari run sebelumnya)
-          rm -rf mlruns
-          mlflow run . -P n_estimators=100 --env-manager=local
+          run_id=$(cat "$MODEL_RUN_ID_FILE")
+          mkdir -p "$RUNNER_TEMP/sml-package"
+          python - "$run_id" "$RUNNER_TEMP/sml-package/model" <<'PY'
+          import shutil
+          import sys
 
-      - name: Get latest MLflow run_id
-        id: get_run_id
-        run: |
-          # Mengambil run_id terakhir (hash 32 karakter) dari folder mlruns
-          cd Workflow-CI/MLProject
-          RUN_ID=$(ls -t mlruns/0 | grep -E '^[0-9a-f]{32}$' | head -n 1)
-          echo "RUN_ID=$RUN_ID" >> $GITHUB_ENV
-          echo "Latest Run ID: $RUN_ID"
+          from mlflow.artifacts import download_artifacts
 
-      - name: Upload MLflow Artifacts
+          model = download_artifacts(run_id=sys.argv[1], artifact_path="model")
+          shutil.copytree(model, sys.argv[2])
+          PY
+          cp -R "$RUNNER_TEMP/sml-mlruns" "$RUNNER_TEMP/sml-package/mlruns"
+          tar -czf "$RUNNER_TEMP/sml-model.tar.gz" -C "$RUNNER_TEMP/sml-package" .
+      - name: Upload training artifacts
         uses: actions/upload-artifact@v4
         with:
           name: mlflow-artifacts
-          path: Workflow-CI/MLProject/mlruns/
+          path: ${{ runner.temp }}/sml-model.tar.gz
+          if-no-files-found: error
 
-      - name: Build Docker Model
-        env:
-          # Sama persis dengan saat training agar MLflow bisa resolve runs:/<run_id>/model
-          MLFLOW_TRACKING_URI: "file://${{ github.workspace }}/Workflow-CI/MLProject/mlruns"
-          MLFLOW_ALLOW_FILE_STORE: "true"
-        run: |
-          # Gunakan runs:/<run_id>/model — MLflow akan resolve artifact via tracking URI
-          mlflow models build-docker \
-            -m "runs:/${{ env.RUN_ID }}/model" \
-            -n sistem-ml-model:latest
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@v2
+  github-release:
+    if: github.ref_name == github.event.repository.default_branch
+    needs: retrain
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Tag Docker Image
+          name: mlflow-artifacts
+      - name: Publish model artifacts to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          docker tag sistem-ml-model:latest ${{ secrets.DOCKERHUB_USERNAME }}/sistem-ml-model:latest
+          tag="model-$GITHUB_SHA"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" sml-model.tar.gz --clobber
+          else
+            gh release create "$tag" sml-model.tar.gz --target "$GITHUB_SHA" \
+              --title "MLflow model $GITHUB_SHA" --notes "MLflow model and training artifacts." --prerelease
+          fi
 
-      - name: Push Docker Image
+  docker:
+    needs: retrain
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: mlflow-artifacts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build model image
         run: |
-          docker push ${{ secrets.DOCKERHUB_USERNAME }}/sistem-ml-model:latest
+          python -m pip install mlflow==2.19.0
+          mkdir model-package
+          tar -xzf sml-model.tar.gz -C model-package
+          mlflow models build-docker -m model-package/model -n sistem-ml-model:latest
+      - name: Smoke test model image
+        shell: bash
+        run: |
+          docker run --rm -d --name sml-smoke -p 127.0.0.1:8080:8080 sistem-ml-model:latest
+          trap 'docker logs sml-smoke; docker stop sml-smoke' EXIT
+          curl --fail --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/ping
+          curl --fail-with-body -sS -H 'Content-Type: application/json' \
+            --data '{"dataframe_split":{"columns":["age","income"],"data":[[25.0,50000.0]]}}' \
+            http://127.0.0.1:8080/invocations | python -c 'import json, sys; prediction, = json.load(sys.stdin)["predictions"]; assert prediction in (0, 1)'
+      - name: Publish model image to Docker Hub
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [[ -z "$DOCKERHUB_USERNAME" || -z "$DOCKERHUB_TOKEN" ]]; then
+            echo "::notice::Docker Hub credentials are unavailable. Built image was tested locally in CI."
+            exit 0
+          fi
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          for tag in "$GITHUB_SHA" latest; do
+            image="$DOCKERHUB_USERNAME/sistem-ml-model:$tag"
+            docker tag sistem-ml-model:latest "$image"
+            docker push "$image"
+          done

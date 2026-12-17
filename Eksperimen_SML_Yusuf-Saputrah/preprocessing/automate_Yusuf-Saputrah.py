@@ -1,41 +1,37 @@
-import pandas as pd
-from sklearn.preprocessing import StandardScaler
-import os
+import argparse
+from pathlib import Path
 
-def load_data(file_path):
-    return pd.read_csv(file_path)
+import pandas as pd
+
+BASE_DIR = Path(__file__).resolve().parent
+COLUMNS = ["age", "income", "target"]
+
 
 def preprocess_data(df):
-    # Pisahkan fitur dan target
-    X = df[['age', 'income']]
-    y = df['target']
-    
-    # Standardisasi
-    scaler = StandardScaler()
-    X_scaled = scaler.fit_transform(X)
-    
-    # Gabungkan kembali
-    df_preprocessed = pd.DataFrame(X_scaled, columns=['age_scaled', 'income_scaled'])
-    df_preprocessed['target'] = y.values
-    return df_preprocessed
+    missing = set(COLUMNS) - set(df.columns)
+    if missing:
+        raise ValueError(f"Kolom wajib tidak tersedia: {sorted(missing)}")
 
-def save_data(df, output_path):
-    dir_name = os.path.dirname(output_path)
-    if dir_name:
-        os.makedirs(dir_name, exist_ok=True)
-    df.to_csv(output_path, index=False)
-    print(f"Data saved to {output_path}")
+    cleaned = df[COLUMNS].apply(pd.to_numeric, errors="coerce").dropna()
+    cleaned = cleaned.loc[
+        cleaned["age"].between(1, 120)
+        & cleaned["income"].ge(0)
+        & cleaned["income"].lt(float("inf"))
+        & cleaned["target"].isin([0, 1])
+    ].drop_duplicates()
+    if cleaned["target"].nunique() != 2:
+        raise ValueError("Dataset bersih harus berisi kelas target 0 dan 1.")
+    return cleaned.astype({"age": "float64", "income": "float64", "target": "int64"})
+
 
 if __name__ == "__main__":
-    # Jalur relatif
-    raw_path = "../dataset_raw/dataset_raw.csv"
-    output_path = "dataset_preprocessing/dataset_preprocessing.csv"
-    
-    print("Loading raw data...")
-    df_raw = load_data(raw_path)
-    
-    print("Preprocessing data...")
-    df_clean = preprocess_data(df_raw)
-    
-    save_data(df_clean, output_path)
-    print("Preprocessing completed!")
+    parser = argparse.ArgumentParser(description="Bersihkan dataset untuk pelatihan.")
+    parser.add_argument("--input", type=Path, default=BASE_DIR.parent / "dataset_raw/dataset_raw.csv")
+    parser.add_argument("--output", type=Path, default=BASE_DIR / "dataset_preprocessing/dataset_preprocessing.csv")
+    args = parser.parse_args()
+
+    raw = pd.read_csv(args.input)
+    cleaned = preprocess_data(raw)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    cleaned.to_csv(args.output, index=False)
+    print(f"{len(cleaned)}/{len(raw)} baris disimpan ke {args.output}")

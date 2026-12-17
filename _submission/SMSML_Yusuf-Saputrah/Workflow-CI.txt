@@ -1,8 +1,8 @@
-Tautan GitHub Repository Workflow-CI:
-https://github.com/yusufsaputrah/Machine-Learning-Sistem/tree/main/Workflow-CI
+Repositori publik MLflow Project dan workflow retraining
+https://github.com/yusufsaputrah/Workflow-CI
 
-Tautan GitHub Actions:
-https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions
+GitHub Actions
+https://github.com/yusufsaputrah/Workflow-CI/actions
 
-Tautan Docker Hub:
+Docker Hub
 https://hub.docker.com/r/yusuf1610/sistem-ml-model

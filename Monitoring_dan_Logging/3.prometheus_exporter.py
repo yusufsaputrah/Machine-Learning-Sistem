@@ -1,90 +1,77 @@
-import time
+import logging
 import os
-import psutil
-import pandas as pd
+from time import perf_counter
+
+import requests
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from prometheus_fastapi_instrumentator import Instrumentator
-from prometheus_client import Gauge, Histogram
-from sklearn.ensemble import RandomForestClassifier
+from prometheus_client import Counter, Gauge, Histogram, make_asgi_app
 
-app = FastAPI(title="ML Model API Server")
+app = FastAPI(title="ML Model API")
+app.mount("/metrics", make_asgi_app())
+logger = logging.getLogger("uvicorn.error")
+MODEL_URL = os.environ.get("MLFLOW_MODEL_URL", "http://127.0.0.1:8080").rstrip("/")
 
-# Inisialisasi Metrik Kustom Prometheus
-INFERENCE_TIME = Histogram('inference_duration_seconds', 'Inference duration in seconds')
-MODEL_ACCURACY = Gauge('model_accuracy', 'Current model accuracy')
-DATA_DRIFT_SCORE = Gauge('data_drift_score', 'Data drift detection score')
-CPU_USAGE = Gauge('cpu_usage_percent', 'CPU usage percentage')
-MEMORY_USAGE = Gauge('memory_usage_mb', 'Memory usage in MB')
-PREDICTION_VALUE = Histogram('prediction_value', 'Distribution of predicted values')
+REQUESTS = Counter("inference_requests", "Prediction requests", ["status"])
+FAILURES = Counter("inference_upstream_errors", "MLflow scoring failures")
+ACTIVE = Gauge("inference_active_requests", "Prediction requests in progress")
+LATENCY = Histogram("inference_duration_seconds", "End-to-end prediction duration")
+UPSTREAM_LATENCY = Histogram("inference_upstream_duration_seconds", "MLflow round-trip duration")
+PREDICTIONS = Counter("inference_predictions", "Successful predictions by class", ["class"])
+AGE = Histogram("inference_input_age", "Age of accepted predictions", buckets=(20, 30, 40, 50, 65, 100))
+INCOME = Histogram(
+    "inference_input_income", "Income of accepted predictions",
+    buckets=(20000, 40000, 60000, 80000, 100000, 150000, 200000),
+)
 
-# Model Loading & Training Aktual
-print("Memuat dataset dan melatih model...")
-base_dir = os.path.dirname(os.path.abspath(__file__))
-dataset_path = os.path.join(base_dir, '..', 'Membangun_model', 'dataset_preprocessing.csv')
-
-try:
-    df = pd.read_csv(dataset_path)
-    X = df[['age_scaled', 'income_scaled']]
-    y = df['target']
-    
-    # Train model untuk serving (bukan random)
-    model = RandomForestClassifier(n_estimators=50, random_state=42)
-    model.fit(X, y)
-    print("Model berhasil dilatih dan siap melayani request!")
-except Exception as e:
-    print(f"Error memuat model: {e}")
-    # Fallback dummy model
-    class DummyModel:
-        def predict(self, features):
-            return [1]
-    model = DummyModel()
-
-# Menambahkan Instrumentator untuk standar web metrics di FastAPI
-Instrumentator().instrument(app).expose(app, endpoint="/metrics")
 
 class PredictRequest(BaseModel):
     features: list[float]
 
+
+@app.middleware("http")
+async def observe_predictions(request, call_next):
+    if request.method != "POST" or request.url.path != "/predict":
+        return await call_next(request)
+    status = "500"
+    with ACTIVE.track_inprogress(), LATENCY.time():
+        try:
+            response = await call_next(request)
+            status = str(response.status_code)
+            return response
+        finally:
+            REQUESTS.labels(status=status).inc()
+
+
 @app.post("/predict")
 def predict(request: PredictRequest):
-    """
-    Endpoint proxy untuk Model ML. Menggunakan data request nyata.
-    """
-    start_time = time.time()
-    
     if len(request.features) != 2:
-        raise HTTPException(status_code=400, detail="Model membutuhkan tepat 2 fitur: age_scaled, income_scaled")
-        
+        raise HTTPException(status_code=422, detail="Masukkan tepat dua fitur dalam urutan umur dan pendapatan.")
+    age, income = request.features
+    if not (1 <= age <= 120 and 0 <= income < float("inf")):
+        raise HTTPException(status_code=422, detail="Masukkan umur 1–120 dan pendapatan nonnegatif yang berhingga.")
+
+    payload = {"dataframe_split": {"columns": ["age", "income"], "data": [[age, income]]}}
+    started = perf_counter()
     try:
-        # --- PROSES INFERENCE AKTUAL TANPA RANDOM ---
-        input_df = pd.DataFrame([request.features], columns=['age_scaled', 'income_scaled'])
-        prediction = int(model.predict(input_df)[0])
-        PREDICTION_VALUE.observe(prediction)
-        
-        # --- UPDATE METRIKS AKTUAL ---
-        inference_latency = time.time() - start_time
-        INFERENCE_TIME.observe(inference_latency)
-        
-        # Metrik sistem nyata (psutil)
-        CPU_USAGE.set(psutil.cpu_percent(interval=None))
-        MEMORY_USAGE.set(psutil.virtual_memory().used / (1024 * 1024))
-        
-        # Akurasi statis sebagai contoh
-        MODEL_ACCURACY.set(0.92) 
-        
-        # Menghitung Data Drift nyata dari nilai fitur request
-        drift_score = sum(request.features) / len(request.features)
-        DATA_DRIFT_SCORE.set(drift_score)
-        
-        return {"prediction": prediction, "latency": inference_latency}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        with UPSTREAM_LATENCY.time():
+            response = requests.post(f"{MODEL_URL}/invocations", json=payload, timeout=5)
+            response.raise_for_status()
+            prediction, = response.json()["predictions"]
+            if prediction not in (0, 1):
+                raise ValueError("MLflow returned an unknown class")
+    except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+        FAILURES.inc()
+        logger.warning("MLflow scoring failed (%s)", type(error).__name__)
+        raise HTTPException(status_code=502, detail="MLflow gagal menjalankan prediksi.") from error
 
-if __name__ == '__main__':
+    PREDICTIONS.labels(str(prediction)).inc()
+    AGE.observe(age)
+    INCOME.observe(income)
+    return {"prediction": int(prediction), "latency": perf_counter() - started}
+
+
+if __name__ == "__main__":
     import uvicorn
-    print("Memulai server FastAPI di port 8000...")
-    print("Endpoint metrics tersedia di: http://localhost:8000/metrics")
-    print("Endpoint inference tersedia di: http://localhost:8000/predict")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
 
+    uvicorn.run(app, host="0.0.0.0", port=8000)

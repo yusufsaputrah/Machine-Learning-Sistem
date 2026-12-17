@@ -1,6 +1,5 @@
-pandas
-scikit-learn
 mlflow==2.19.0
-matplotlib
-seaborn
-dagshub
+pandas==2.2.3
+scikit-learn==1.5.2
+matplotlib==3.9.4
+seaborn==0.13.2
