@@ -99,7 +99,7 @@ jobs:
           python -m pip install mlflow==2.19.0
           mkdir model-package
           tar -xzf sml-model.tar.gz -C model-package
-          mlflow models build-docker -m model-package/model -n sistem-ml-model:latest
+          mlflow models build-docker -m model-package/model -n sistem-ml-model:latest --env-manager=local
       - name: Smoke test model image
         shell: bash
         run: |

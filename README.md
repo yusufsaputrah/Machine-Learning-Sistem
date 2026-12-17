@@ -40,7 +40,7 @@ Untuk tracking DagsHub, atur `MLFLOW_TRACKING_URI` ke `https://dagshub.com/yusuf
 export MLFLOW_TRACKING_URI="file://$PWD/.mlflow-local"
 export MODEL_RUN_ID_FILE="$PWD/.mlflow-local/run_id.txt"
 mlflow run Workflow-CI/MLProject --env-manager=local
-mlflow models build-docker -m "runs:/$(cat "$MODEL_RUN_ID_FILE")/model" -n sistem-ml-model:latest
+mlflow models build-docker -m "runs:/$(cat "$MODEL_RUN_ID_FILE")/model" -n sistem-ml-model:latest --env-manager=local
 docker compose -f Monitoring_dan_Logging/docker-compose.yml up --build -d
 curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/ping
 python Monitoring_dan_Logging/7.Inference.py
