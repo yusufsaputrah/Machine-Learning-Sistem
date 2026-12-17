@@ -1,0 +1,129 @@
+{
+  "commit": "a637602432d4af99ef6c6837b2b7133abe57a8a4",
+  "observed_at_utc": "2026-12-17T17:12:53.692746+00:00",
+  "model_ci_run": "https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50105614843",
+  "serving": "MLflow dijalankan secara lokal dari artefak GitHub Release pada commit 4b420b6.",
+  "tracking": "lokal",
+  "runs": [
+    {
+      "id": "6f51d50e813347feb503182b2e407749",
+      "name": "Basic_RandomForest",
+      "metrics": [
+        {
+          "key": "training_score",
+          "value": 1.0,
+          "timestamp": 1797526971588,
+          "step": 0
+        },
+        {
+          "key": "training_roc_auc",
+          "value": 1.0,
+          "timestamp": 1797526956353,
+          "step": 0
+        },
+        {
+          "key": "training_accuracy_score",
+          "value": 1.0,
+          "timestamp": 1797526956353,
+          "step": 0
+        },
+        {
+          "key": "training_precision_score",
+          "value": 1.0,
+          "timestamp": 1797526956353,
+          "step": 0
+        },
+        {
+          "key": "training_log_loss",
+          "value": 0.05446529267516523,
+          "timestamp": 1797526956353,
+          "step": 0
+        },
+        {
+          "key": "training_f1_score",
+          "value": 1.0,
+          "timestamp": 1797526956353,
+          "step": 0
+        },
+        {
+          "key": "training_recall_score",
+          "value": 1.0,
+          "timestamp": 1797526956353,
+          "step": 0
+        },
+        {
+          "key": "test_accuracy",
+          "value": 1.0,
+          "timestamp": 1797526975114,
+          "step": 0
+        }
+      ]
+    },
+    {
+      "id": "e9b57203b3144f2a85196499a89a6cfd",
+      "name": "Best_Model_Artifacts",
+      "metrics": [
+        {
+          "key": "training_score",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "training_roc_auc",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "cv_accuracy",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "training_accuracy_score",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "training_precision_score",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "training_log_loss",
+          "value": 0.06257506371489292,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "training_f1_score",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "training_recall_score",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        },
+        {
+          "key": "test_accuracy",
+          "value": 1.0,
+          "timestamp": 1797526978917,
+          "step": 0
+        }
+      ]
+    }
+  ],
+  "tuned_artifacts": [
+    "best_model",
+    "classification_report.csv",
+    "feature_importance.png",
+    "test_confusion_matrix.png"
+  ]
+}

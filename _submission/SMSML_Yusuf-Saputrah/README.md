@@ -1,27 +1,37 @@
-# Submission Membangun Sistem Machine Learning
+# Membangun Sistem Machine Learning
 
 Yusuf Saputrah · Dicoding `yusuf1610`
 
-- `Eksperimen_SML_Yusuf-Saputrah.txt` memuat repositori eksperimen dan Actions preprocessing.
-- `Membangun_model/` memuat pelatihan baseline, tuning dengan validasi silang pada data latih, dataset hasil preprocessing, dan tautan DagsHub.
-- `Workflow-CI.txt` memuat tautan repositori MLflow Project, Actions retraining, serta Docker Hub.
-- `Monitoring dan Logging/` memuat model serving, Prometheus, Grafana, dan skrip inference.
+Kode yang diuji berasal dari commit `a637602`. Model untuk uji serving diambil dari GitHub Release untuk commit `4b420b6`. Commit `a637602` hanya mengubah README utama setelah run CI tersebut.
 
-Dataset contoh memiliki delapan observasi dengan holdout dua observasi. Sumber dan arti kelas masih perlu dikonfirmasi. Folder bukti dan screenshot yang sudah ada berasal dari versi sebelumnya. Arsip ini adalah draft sampai bukti versi revisi tersedia.
+## Bukti versi terbaru
 
-## Menjalankan model dan monitoring
+| Bagian | Bukti |
+| --- | --- |
+| Eksperimen | Tautan notebook, preprocessing, dan run Actions di `Eksperimen_SML_Yusuf-Saputrah.txt`. |
+| Pelatihan | Screenshot dashboard dan artefak MLflow lokal serta hasil evaluasi di `Membangun_model/`. |
+| CI | Tautan run retraining, GitHub Release, dan tag Docker Hub di `Workflow-CI.txt`. |
+| Monitoring | Respons prediksi, sepuluh grafik Prometheus, dashboard Grafana, grafik tiga aturan alert, dan tampilan Active notifications di `Monitoring dan Logging/`. |
 
-Gunakan Python 3.12 dan jalankan perintah dari folder submission.
+Folder `Bukti versi terbaru/` memuat keluaran API yang direkam pada 18 Desember 2026 WIB. `mlflow-local.json` mencatat run baseline dan tuning. `prometheus.json` memuat hasil kueri untuk sepuluh panel Grafana. `notifications.jsonl` memuat notifikasi yang diterima webhook lokal saat uji gangguan. Screenshot Active notifications memperlihatkan alert aktif di Grafana. Detail aturan menampilkan evaluasi saat itu, sedangkan grafik menunjukkan perubahan metrik sepanjang waktu.
+
+## Menjalankan inference
+
+Jalankan dari folder yang berisi README ini. Gunakan Python 3.12 dan Docker Compose.
 
 ```bash
-python -m pip install -r Membangun_model/requirements.txt -r "Monitoring dan Logging/requirements.txt"
-python Membangun_model/modelling.py
-python Membangun_model/modelling_tuning.py
+cd "Monitoring dan Logging"
+python -m pip install -r requirements.txt
 
-MODEL_IMAGE=yusuf1610/sistem-ml-model:TAG_HASIL_CI docker compose -f "Monitoring dan Logging/docker-compose.yml" up --build -d
-python "Monitoring dan Logging/7.Inference.py"
+model_tag=4b420b67995586093e43ae48b8fc9afc38b5f3fe
+export MODEL_IMAGE="yusuf1610/sistem-ml-model:$model_tag"
+docker compose up -d --build
+curl -f --retry 20 --retry-all-errors http://127.0.0.1:8080/ping
+python 7.Inference.py --count 10
 ```
 
-Gunakan tag dari run CI revisi. Exporter menerima `{"features":[25,50000]}` pada `POST http://127.0.0.1:8000/predict`. Dashboard **yusuf1610** ada di Grafana pada port 3000. Prometheus pada port 9090 menampilkan target `ml_model`.
+Lihat target `ml_model` di Prometheus pada port 9090 dan dashboard `yusuf1610` di Grafana pada port 3000.
 
-Untuk meninjau run dari DagsHub, gunakan tautan pada `Membangun_model/tracking_server.txt`. Tracking dari komputer lokal memakai `MLFLOW_TRACKING_URI` serta kredensial DagsHub dalam environment. Siapkan bukti dashboard, alert, dan notifikasi dari versi yang dijalankan.
+## Status bukti dan rubrik
+
+Tautan kode mengarah ke monorepo publik yang menjalankan CI. Rubrik meminta repositori mandiri untuk eksperimen dan Workflow CI. Bukti MLflow di paket berasal dari tracking lokal. Bukti tracking DagsHub pada versi ini belum tersedia. Paket memuat perubahan kode dari audit berbantuan AI, sehingga kelayakan pengumpulan mengikuti ketentuan Dicoding.

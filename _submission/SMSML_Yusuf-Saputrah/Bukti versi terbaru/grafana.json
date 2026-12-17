@@ -1,0 +1,33 @@
+{
+  "commit": "a637602432d4af99ef6c6837b2b7133abe57a8a4",
+  "observed_at_utc": "2026-12-17T17:12:53.692746+00:00",
+  "model_ci_run": "https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50105614843",
+  "serving": "MLflow dijalankan secara lokal dari artefak GitHub Release pada commit 4b420b6.",
+  "dashboard": "yusuf1610",
+  "panel_titles": [
+    "Request per detik",
+    "Kegagalan scoring per detik",
+    "Latensi API p95",
+    "Latensi MLflow p95",
+    "Request aktif",
+    "Prediksi per kelas",
+    "Rata-rata umur input",
+    "Rata-rata pendapatan input",
+    "CPU exporter",
+    "Memori exporter"
+  ],
+  "alert_rules": [
+    {
+      "uid": "sml-exporter-down",
+      "title": "Exporter tidak dapat di-scrape"
+    },
+    {
+      "uid": "sml-scoring-failures",
+      "title": "MLflow scoring gagal"
+    },
+    {
+      "uid": "sml-latency",
+      "title": "Latensi prediksi tinggi"
+    }
+  ]
+}

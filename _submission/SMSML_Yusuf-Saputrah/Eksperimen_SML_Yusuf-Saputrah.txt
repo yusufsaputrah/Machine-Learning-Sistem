@@ -1,5 +1,9 @@
-Repositori publik eksperimen dan preprocessing
-https://github.com/yusufsaputrah/Eksperimen_SML
+Eksperimen dan preprocessing pada monorepo publik
+https://github.com/yusufsaputrah/Machine-Learning-Sistem/tree/a637602432d4af99ef6c6837b2b7133abe57a8a4/Eksperimen_SML_Yusuf-Saputrah
 
-GitHub Actions
-https://github.com/yusufsaputrah/Eksperimen_SML/actions
+Run preprocessing yang berhasil dan menghasilkan artefak dataset-preprocessing
+https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50104803329
+
+Run tersebut memakai commit 0142d35. Kode preprocessing dan CSV hasilnya sama
+dengan yang ada pada commit a637602. Tautan ini mengarah ke folder monorepo.
+Rubrik Advance meminta repo eksperimen mandiri yang berisi kode ini.

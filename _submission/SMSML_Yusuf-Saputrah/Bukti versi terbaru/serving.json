@@ -1,0 +1,32 @@
+{
+  "commit": "a637602432d4af99ef6c6837b2b7133abe57a8a4",
+  "observed_at_utc": "2026-12-17T17:12:53.692746+00:00",
+  "model_ci_run": "https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50105614843",
+  "serving": "MLflow dijalankan secara lokal dari artefak GitHub Release pada commit 4b420b6.",
+  "requests": [
+    {
+      "payload": {
+        "features": [
+          25,
+          50000
+        ]
+      },
+      "response": {
+        "prediction": 0,
+        "latency": 0.02142787499997212
+      }
+    },
+    {
+      "payload": {
+        "features": [
+          45,
+          120000
+        ]
+      },
+      "response": {
+        "prediction": 1,
+        "latency": 0.005798791999950481
+      }
+    }
+  ]
+}

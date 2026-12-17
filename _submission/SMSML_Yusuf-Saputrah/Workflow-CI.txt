@@ -1,8 +1,18 @@
-Repositori publik MLflow Project dan workflow retraining
-https://github.com/yusufsaputrah/Workflow-CI
+MLflow Project pada monorepo publik
+https://github.com/yusufsaputrah/Machine-Learning-Sistem/tree/a637602432d4af99ef6c6837b2b7133abe57a8a4/Workflow-CI/MLProject
 
-GitHub Actions
-https://github.com/yusufsaputrah/Workflow-CI/actions
+Definisi workflow yang dieksekusi pada branch main
+https://github.com/yusufsaputrah/Machine-Learning-Sistem/blob/4b420b67995586093e43ae48b8fc9afc38b5f3fe/.github/workflows/retrain.yml
+
+Run yang berhasil menjalankan retraining, build, smoke test, dan push image
+https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50105614843
+
+Artefak model dari run tersebut
+https://github.com/yusufsaputrah/Machine-Learning-Sistem/releases/tag/model-4b420b67995586093e43ae48b8fc9afc38b5f3fe
 
 Docker Hub
-https://hub.docker.com/r/yusuf1610/sistem-ml-model
+https://hub.docker.com/r/yusuf1610/sistem-ml-model/tags?name=4b420b67995586093e43ae48b8fc9afc38b5f3fe
+yusuf1610/sistem-ml-model@sha256:e3e76dab108f3c27e83d24e1f2916be982be0d3b426cb3c279e71db7d1b7877a
+
+Run menggunakan commit 4b420b6. Commit a637602 hanya mengubah README utama.
+Tautan kode di atas mengarah ke monorepo. Rubrik meminta repo CI mandiri.

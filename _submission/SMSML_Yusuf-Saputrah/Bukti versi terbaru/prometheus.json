@@ -1,0 +1,233 @@
+{
+  "commit": "a637602432d4af99ef6c6837b2b7133abe57a8a4",
+  "observed_at_utc": "2026-12-17T17:12:53.692746+00:00",
+  "model_ci_run": "https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50105614843",
+  "serving": "MLflow dijalankan secara lokal dari artefak GitHub Release pada commit 4b420b6.",
+  "target": [
+    {
+      "metric": {
+        "__name__": "up",
+        "instance": "host.docker.internal:18002",
+        "job": "ml_model"
+      },
+      "value": [
+        1797527573.828,
+        "1"
+      ]
+    }
+  ],
+  "panel_queries": [
+    {
+      "id": 1,
+      "title": "Request per detik",
+      "expression": "sum by (status) (rate(inference_requests_total[1m]))",
+      "samples": [
+        {
+          "metric": {
+            "status": "200"
+          },
+          "value": [
+            1797527574.336,
+            "0.5147499999999999"
+          ]
+        },
+        {
+          "metric": {
+            "status": "502"
+          },
+          "value": [
+            1797527574.336,
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Kegagalan scoring per detik",
+      "expression": "rate(inference_upstream_errors_total[1m])",
+      "samples": [
+        {
+          "metric": {
+            "instance": "host.docker.internal:18000",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.337,
+            "0"
+          ]
+        },
+        {
+          "metric": {
+            "instance": "host.docker.internal:18002",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.337,
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Latensi API p95",
+      "expression": "histogram_quantile(0.95, sum by (le) (rate(inference_duration_seconds_bucket[1m])))",
+      "samples": [
+        {
+          "metric": {},
+          "value": [
+            1797527574.338,
+            "0.024693181818181816"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Latensi MLflow p95",
+      "expression": "histogram_quantile(0.95, sum by (le) (rate(inference_upstream_duration_seconds_bucket[1m])))",
+      "samples": [
+        {
+          "metric": {},
+          "value": [
+            1797527574.341,
+            "0.023964285714285716"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Request aktif",
+      "expression": "inference_active_requests",
+      "samples": [
+        {
+          "metric": {
+            "__name__": "inference_active_requests",
+            "instance": "host.docker.internal:18002",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.349,
+            "1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Prediksi per kelas",
+      "expression": "sum by (class) (increase(inference_predictions_total[1m]))",
+      "samples": [
+        {
+          "metric": {
+            "class": "0"
+          },
+          "value": [
+            1797527574.35,
+            "15.98025"
+          ]
+        },
+        {
+          "metric": {
+            "class": "1"
+          },
+          "value": [
+            1797527574.35,
+            "14.9149"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Rata-rata umur input",
+      "expression": "rate(inference_input_age_sum[1m]) / rate(inference_input_age_count[1m])",
+      "samples": [
+        {
+          "metric": {
+            "instance": "host.docker.internal:18000",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.351,
+            "NaN"
+          ]
+        },
+        {
+          "metric": {
+            "instance": "host.docker.internal:18002",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.351,
+            "34.3448275862069"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Rata-rata pendapatan input",
+      "expression": "rate(inference_input_income_sum[1m]) / rate(inference_input_income_count[1m])",
+      "samples": [
+        {
+          "metric": {
+            "instance": "host.docker.internal:18000",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.371,
+            "NaN"
+          ]
+        },
+        {
+          "metric": {
+            "instance": "host.docker.internal:18002",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.371,
+            "79827.58620689655"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "CPU exporter",
+      "expression": "100 * rate(process_cpu_seconds_total{job=\"ml_model\"}[1m])",
+      "samples": [
+        {
+          "metric": {
+            "instance": "host.docker.internal:18002",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.372,
+            "0.8349549999999999"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Memori exporter",
+      "expression": "process_resident_memory_bytes{job=\"ml_model\"}",
+      "samples": [
+        {
+          "metric": {
+            "__name__": "process_resident_memory_bytes",
+            "instance": "host.docker.internal:18002",
+            "job": "ml_model"
+          },
+          "value": [
+            1797527574.373,
+            "62275584"
+          ]
+        }
+      ]
+    }
+  ]
+}
