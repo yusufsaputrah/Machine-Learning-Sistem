@@ -1,70 +1,97 @@
 # Membangun Sistem Machine Learning
 
-Proyek Dicoding oleh Yusuf Saputrah. Alurnya mencakup eksperimen dan pembersihan data, tracking model, CI untuk retraining, serta serving dan monitoring. Model Random Forest menerima dua fitur dalam urutan `age` dan `income`, lalu mengembalikan kelas 0 atau 1.
+Proyek akhir Dicoding oleh Yusuf Saputrah (`yusuf1610`). Random Forest memprediksi kelas `0` atau `1` dari `age` dan `income`. MLflow mencatat pelatihan, FastAPI meneruskan permintaan prediksi, dan Prometheus serta Grafana memantau layanan.
 
-## Audit submission
+## Coba prediksi
 
-Pemeriksaan berikut menggunakan rubrik Dicoding yang diberikan pengguna, template Colab, dan catatan revisi di repositori. Ambang lulusnya dua poin per kriteria. Level Skilled dan Advance memerlukan bukti tambahan sesuai rubrik.
-
-| Bagian | Implementasi | Bukti submission |
-| --- | --- | --- |
-| 1. Eksperimen | Notebook dengan lima bagian template, EDA, skrip pembersihan, dan workflow yang mengunggah CSV | Repositori publik [Eksperimen_SML](https://github.com/yusufsaputrah/Eksperimen_SML) perlu menerima perubahan lokal dan menghasilkan run baru. Asal dan definisi label dataset masih perlu dicatat. |
-| 2. Model | Baseline dengan autolog, sembilan konfigurasi tuning dengan validasi silang, evaluasi holdout, dan tiga artefak MLflow | Jalankan tuning dengan tracking DagsHub, lalu perbarui tangkapan layar dashboard dan artefak dari run baru. |
-| 3. CI | MLflow Project, upload artefak ke GitHub Actions dan GitHub Releases, build dan smoke test image, serta publish dari branch default dengan secrets Docker Hub | Repositori publik [Workflow-CI](https://github.com/yusufsaputrah/Workflow-CI) perlu menerima perubahan lokal dan menghasilkan run, GitHub Release, serta tag Docker Hub baru. |
-| 4. Monitoring | Proxy ke MLflow, scrape Prometheus, dashboard Grafana 10 panel, dan tiga aturan alert | Ambil tangkapan layar baru saat stack berjalan. Bukti pengiriman alert memerlukan contact point Grafana yang berfungsi. |
-
-Dataset lokal berisi delapan observasi. Holdout berisi dua observasi, sehingga angka akurasi mudah berubah dan hanya dipakai untuk mengecek alur. Versi ini menggunakan fitur `age` dan `income` pada skala asli. Bangun ulang image lama sebelum memakainya dengan exporter baru.
-
-## Reproduksi lokal
-
-Jalankan dari root proyek dengan Python 3.12.
+Jalankan dari root repositori dengan Docker Compose. Perintah ini memakai image dari CI.
 
 ```bash
-python -m venv .venv
+export MODEL_IMAGE=yusuf1610/sistem-ml-model:latest
+compose=Monitoring_dan_Logging/docker-compose.yml
+
+docker compose -f "$compose" up -d --build
+curl -f --retry 20 --retry-all-errors \
+  http://127.0.0.1:8080/ping
+
+curl -f -H 'Content-Type: application/json' \
+  -d '{"features":[25,50000]}' \
+  http://127.0.0.1:8000/predict
+```
+
+| Layanan | Alamat | Pemeriksaan |
+| --- | --- | --- |
+| API prediksi | [Port 8000](http://127.0.0.1:8000/docs) | `POST /predict` menerima umur dan pendapatan dalam urutan tersebut. |
+| MLflow serving | [Port 8080](http://127.0.0.1:8080/ping) | `/ping` memeriksa kesiapan model. |
+| Prometheus | [Port 9090](http://127.0.0.1:9090/targets) | Periksa target `ml_model`. |
+| Grafana | [Port 3000](http://127.0.0.1:3000) | Buka dashboard `yusuf1610`. |
+
+Hentikan layanan dengan `docker compose -f "$compose" down`.
+
+## Isi proyek
+
+- [Eksperimen dataset](Eksperimen_SML_Yusuf-Saputrah/) memuat notebook EDA, data mentah, dan skrip preprocessing.
+- [Pelatihan model](Membangun_model/) memuat baseline, tuning, dan artefak evaluasi MLflow.
+- [Workflow CI](Workflow-CI/) memuat MLflow Project untuk retraining.
+- [Serving dan monitoring](Monitoring_dan_Logging/) memuat proxy FastAPI, konfigurasi Prometheus, dan dashboard Grafana.
+
+## Pelatihan dan build lokal
+
+<details>
+<summary>Siapkan data dan latih model</summary>
+
+Gunakan Python 3.12 dari root repositori.
+
+```bash
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r Membangun_model/requirements.txt -r Monitoring_dan_Logging/requirements.txt
+python -m pip install -r Membangun_model/requirements.txt
+python -m pip install -r Monitoring_dan_Logging/requirements.txt
 
-python Eksperimen_SML_Yusuf-Saputrah/preprocessing/automate_Yusuf-Saputrah.py
-dataset=Eksperimen_SML_Yusuf-Saputrah/preprocessing/dataset_preprocessing/dataset_preprocessing.csv
-cp "$dataset" Membangun_model/dataset_preprocessing.csv
-cp "$dataset" Workflow-CI/MLProject/dataset_preprocessing/dataset_preprocessing.csv
+experiment=Eksperimen_SML_Yusuf-Saputrah/preprocessing
+python "$experiment/automate_Yusuf-Saputrah.py"
 
-export MLFLOW_TRACKING_URI="sqlite:///$PWD/.mlflow-local.db"
+dataset_dir="$experiment/dataset_preprocessing"
+dataset="$dataset_dir/dataset_preprocessing.csv"
+cp "$dataset" Membangun_model/
+cp "$dataset" Workflow-CI/MLProject/dataset_preprocessing/
+
+mkdir -p .mlflow-local
+export MLFLOW_TRACKING_URI="file://$PWD/.mlflow-local"
 python Membangun_model/modelling.py
 python Membangun_model/modelling_tuning.py
 ```
 
-Untuk tracking DagsHub, atur `MLFLOW_TRACKING_URI` ke `https://dagshub.com/yusufsaputrah/Machine-Learning-Sistem.mlflow` dan isi `MLFLOW_TRACKING_USERNAME` serta `MLFLOW_TRACKING_PASSWORD` dari kredensial DagsHub. Gunakan tracking lokal untuk perintah selanjutnya.
+Baseline menggunakan MLflow autologging. Tuning menguji sembilan kombinasi parameter lewat validasi silang, lalu mengevaluasi konfigurasi terpilih pada set uji. Dataset contoh berisi delapan observasi dan hanya dua di antaranya ada di set uji, sehingga hasilnya dipakai untuk memeriksa alur.
+
+Untuk tracking remote, gunakan URI dan variabel lingkungan yang tercantum di [tracking_server.txt](Membangun_model/tracking_server.txt).
+
+</details>
+
+<details>
+<summary>Bangun image dari model lokal</summary>
+
+Aktifkan environment Python dan siapkan data dengan langkah sebelumnya.
 
 ```bash
 export MLFLOW_TRACKING_URI="file://$PWD/.mlflow-local"
 export MODEL_RUN_ID_FILE="$PWD/.mlflow-local/run_id.txt"
+
 mlflow run Workflow-CI/MLProject --env-manager=local
-mlflow models build-docker -m "runs:/$(cat "$MODEL_RUN_ID_FILE")/model" -n sistem-ml-model:latest --env-manager=local
-docker compose -f Monitoring_dan_Logging/docker-compose.yml up --build -d
-curl --fail --retry 20 --retry-connrefused --retry-delay 2 http://127.0.0.1:8080/ping
-python Monitoring_dan_Logging/7.Inference.py
+run_id="$(cat "$MODEL_RUN_ID_FILE")"
+mlflow models build-docker \
+  -m "runs:/$run_id/model" \
+  -n sistem-ml-model:latest --env-manager=local
 ```
 
-Gunakan `MODEL_IMAGE=nama-akun/sistem-ml-model:tag` untuk menguji image yang diterbitkan oleh CI. Pada export submission, nama direktori monitoring adalah `Monitoring dan Logging`. Compose dapat dijalankan dari sana dengan perintah yang sama setelah menyesuaikan path.
+Di bagian **Coba prediksi**, gunakan `MODEL_IMAGE=sistem-ml-model:latest` untuk menjalankan image lokal.
 
-- MLflow serving menggunakan port 8080 dan menerima `POST /invocations`.
-- Exporter menggunakan port 8000. Kirim `{"features":[25,50000]}` ke `POST /predict`. Buka `/metrics/` untuk data mentah Prometheus.
-- Prometheus menggunakan port 9090. Cek target `ml_model` dan metrik seperti `inference_requests_total` serta `inference_upstream_errors_total`.
-- Grafana menggunakan port 3000. Buka dashboard **yusuf1610**. Untuk membuktikan notifikasi, konfigurasi contact point dan ulangi permintaan inference selama layanan `model` dihentikan. Respons 502 menambah penghitung kegagalan scoring. Jalankan kembali model setelah uji alert.
+</details>
 
-## Workflow dan berkas submission
+## Hasil CI
 
-Root `.github/workflows/` berjalan dalam monorepo pada branch `main`. Salinan workflow di dalam folder eksperimen dan CI memakai path relatif untuk repositori publik masing-masing, yang saat ini menggunakan `master`. Folder `.workflow` merekam definisi workflow sesuai struktur rubrik. Simpan `DOCKERHUB_USERNAME` dan `DOCKERHUB_TOKEN` sebagai Actions secrets pada repositori yang akan memublikasikan image.
+- [Preprocessing](https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50104803329) berhasil meregenerasi CSV dan memeriksa tiga salinan dataset.
+- [Retraining dan build Docker](https://github.com/yusufsaputrah/Machine-Learning-Sistem/actions/runs/50105614843) lulus smoke test prediksi dan memublikasikan image ke Docker Hub.
+- [GitHub Release](https://github.com/yusufsaputrah/Machine-Learning-Sistem/releases/tag/model-4b420b67995586093e43ae48b8fc9afc38b5f3fe) menyediakan arsip model dan konfigurasi dependensinya.
 
-`_submission/SMSML_Yusuf-Saputrah/` berisi tautan dan salinan yang disiapkan untuk reviewer. Tangkapan layar lama di folder bukti mendokumentasikan versi sebelumnya. Gunakan bukti dari run baru untuk submission revisi.
-
-Arsip `_submission/SMSML_Yusuf-Saputrah.zip` mengikuti struktur pada tab Lainnya dan memuat berkas langsung di akar ZIP. Statusnya adalah draft karena masih berisi tangkapan layar historis. Bukti yang diperbarui harus mencakup baseline MLflow lokal, dashboard dan artefak tracking remote untuk Advance, serving lokal, metrik Prometheus dan Grafana yang cocok, serta aturan dan notifikasi alert.
-
-Nama repo eksperimen publik yang dirujuk saat ini adalah `Eksperimen_SML`. Rubrik Advance meminta `Eksperimen_SML_Yusuf-Saputrah`. Setelah nama dan tautan final tersedia, perbarui file tautan di dalam submission lalu buat ulang ZIP.
-
-## Verifikasi lokal
-
-Notebook menghasilkan CSV yang identik dengan skrip otomatis. Baseline, sembilan konfigurasi tuning, penyimpanan tiga artefak evaluasi, dan retraining MLflow Project berhasil dijalankan. Empat permintaan inference ke model MLflow berhasil. Prometheus lolos pemeriksaan konfigurasi. Grafana memuat 10 panel dan tiga aturan, dengan alert exporter masuk status `firing` ketika target scrape tidak tersedia.
-
-Pengujian lokal tersebut belum memverifikasi publikasi GitHub Releases, build dan push image di GitHub Actions, tracking remote DagsHub, maupun pengiriman notifikasi Grafana.
+Folder [submission](_submission/SMSML_Yusuf-Saputrah/) masih berupa draft. Tangkapan layar berasal dari versi sebelumnya, dan tautan repo eksperimen serta CI masih perlu disamakan dengan versi yang akan dikirim.
